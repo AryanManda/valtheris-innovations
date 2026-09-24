@@ -169,18 +169,25 @@ canvas {
   justify-self: end;
   width: min(100%, 34rem);
   aspect-ratio: 1;
-  opacity: 0;
-  transform: translateX(1.25rem);
-  animation: rise-right 1.1s var(--ease) 0.35s forwards;
+  opacity: 1;
+  transform: none;
+  animation: rise-right 1.1s var(--ease) 0.2s both;
+}
+
+.bp-scan {
+  transform-origin: 260px 250px;
+  animation: bp-spin 9s linear infinite;
 }
 
 .blueprint-frame {
   position: absolute;
   inset: 0;
-  border: 1px solid color-mix(in srgb, #7ec4d2 28%, transparent);
+  border: 1px solid color-mix(in srgb, #7ec4d2 40%, transparent);
   background:
-    linear-gradient(180deg, rgba(8, 18, 22, 0.35), rgba(5, 5, 5, 0.15));
+    radial-gradient(circle at 50% 45%, rgba(126, 196, 210, 0.1), transparent 55%),
+    linear-gradient(180deg, rgba(8, 18, 22, 0.55), rgba(5, 5, 5, 0.25));
   overflow: hidden;
+  box-shadow: inset 0 0 40px rgba(126, 196, 210, 0.06);
 }
 
 .blueprint-frame::before,
@@ -785,6 +792,7 @@ canvas {
   .bp-spin-rev,
   .bp-arm,
   .bp-cross,
+  .bp-scan,
   .bp-blink,
   .bp-blink-delay {
     animation: none !important;
