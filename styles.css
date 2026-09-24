@@ -145,21 +145,110 @@ canvas {
 .hero {
   min-height: calc(100vh - var(--header-h) - 2.2rem);
   min-height: calc(100dvh - var(--header-h) - 2.2rem);
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 0.95fr);
+  align-items: center;
+  gap: clamp(1.5rem, 4vw, 3rem);
   padding: clamp(2.5rem, 7vh, 5rem) clamp(1.25rem, 4vw, 3rem);
   border-bottom: 1px solid var(--line);
   background:
     radial-gradient(ellipse 70% 50% at 70% 20%, rgba(110, 182, 255, 0.08), transparent 60%),
-    radial-gradient(ellipse 50% 40% at 15% 80%, rgba(194, 155, 255, 0.06), transparent 55%),
+    radial-gradient(ellipse 50% 40% at 15% 80%, rgba(184, 140, 90, 0.06), transparent 55%),
     var(--bg);
+  overflow: hidden;
+}
+
+.hero-copy {
+  position: relative;
+  z-index: 1;
+  max-width: 36rem;
+}
+
+.hero-blueprint {
+  position: relative;
+  justify-self: end;
+  width: min(100%, 34rem);
+  aspect-ratio: 1;
+  opacity: 0;
+  transform: translateX(1.25rem);
+  animation: rise-right 1.1s var(--ease) 0.35s forwards;
+}
+
+.blueprint-frame {
+  position: absolute;
+  inset: 0;
+  border: 1px solid color-mix(in srgb, #7ec4d2 28%, transparent);
+  background:
+    linear-gradient(180deg, rgba(8, 18, 22, 0.35), rgba(5, 5, 5, 0.15));
+  overflow: hidden;
+}
+
+.blueprint-frame::before,
+.blueprint-frame::after {
+  content: "";
+  position: absolute;
+  width: 1.1rem;
+  height: 1.1rem;
+  border: 1px solid rgba(126, 196, 210, 0.7);
+  z-index: 2;
+  pointer-events: none;
+}
+
+.blueprint-frame::before {
+  top: 0.45rem;
+  left: 0.45rem;
+  border-right: none;
+  border-bottom: none;
+}
+
+.blueprint-frame::after {
+  right: 0.45rem;
+  bottom: 0.45rem;
+  border-left: none;
+  border-top: none;
+}
+
+.blueprint-svg {
+  width: 100%;
+  height: 100%;
+}
+
+.bp-spin-slow {
+  transform-origin: 260px 250px;
+  animation: bp-spin 28s linear infinite;
+}
+
+.bp-spin-rev {
+  transform-origin: 260px 250px;
+  animation: bp-spin-rev 18s linear infinite;
+}
+
+.bp-arm {
+  transform-origin: 260px 250px;
+  animation: bp-arm-sway 6.5s var(--ease) infinite alternate;
+}
+
+.bp-cross {
+  transform-origin: 390px 165px;
+  animation: bp-spin 10s linear infinite;
+}
+
+.bp-blink {
+  animation: bp-blink 2.4s ease-in-out infinite;
+}
+
+.bp-blink-delay {
+  animation: bp-blink 2.4s ease-in-out 0.8s infinite;
+}
+
+.bp-dims text {
+  opacity: 0.75;
 }
 
 .kicker {
   margin: 0 0 1.25rem;
   font-family: var(--font);
-  font-size: clamp(2.6rem, 8vw, 5.5rem);
+  font-size: clamp(2.6rem, 7vw, 5rem);
   font-weight: 700;
   line-height: 0.95;
   letter-spacing: -0.045em;
@@ -184,7 +273,7 @@ canvas {
 
 .lede {
   margin: 0 0 2rem;
-  max-width: 38rem;
+  max-width: 34rem;
   color: var(--muted);
   opacity: 0;
   transform: translateY(1rem);
@@ -579,6 +668,62 @@ canvas {
   }
 }
 
+@keyframes rise-right {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes bp-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes bp-spin-rev {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+@keyframes bp-arm-sway {
+  from {
+    transform: rotate(-6deg);
+  }
+  to {
+    transform: rotate(8deg);
+  }
+}
+
+@keyframes bp-blink {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 960px) {
+  .hero {
+    grid-template-columns: 1fr;
+    align-content: center;
+  }
+
+  .hero-blueprint {
+    justify-self: center;
+    width: min(100%, 26rem);
+    margin-top: 0.5rem;
+    opacity: 0.9;
+  }
+
+  .kicker {
+    font-size: clamp(2.3rem, 10vw, 4rem);
+  }
+}
+
 @media (max-width: 860px) {
   .mission,
   .sectors {
@@ -614,6 +759,10 @@ canvas {
     display: none;
   }
 
+  .hero-blueprint {
+    width: min(100%, 20rem);
+  }
+
   .map-legend {
     justify-content: flex-start;
     gap: 1rem 1.25rem;
@@ -630,7 +779,14 @@ canvas {
   .hero h1,
   .lede,
   .cta-row,
-  .reveal {
+  .hero-blueprint,
+  .reveal,
+  .bp-spin-slow,
+  .bp-spin-rev,
+  .bp-arm,
+  .bp-cross,
+  .bp-blink,
+  .bp-blink-delay {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
