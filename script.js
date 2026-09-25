@@ -33,25 +33,7 @@ const COLORS = {
 };
 
 const LOCATIONS = [
-  // Primary USA hubs
-  {
-    id: "houston",
-    name: "Houston",
-    lon: -95.3698,
-    lat: 29.7604,
-    color: COLORS.blue,
-    labelY: 20,
-    primary: true,
-  },
-  {
-    id: "midland",
-    name: "Midland",
-    lon: -102.0779,
-    lat: 31.9973,
-    color: COLORS.green,
-    labelY: -14,
-    primary: true,
-  },
+  // Primary hubs
   {
     id: "dallas",
     name: "Dallas",
@@ -61,7 +43,6 @@ const LOCATIONS = [
     labelY: -14,
     primary: true,
   },
-  // International network
   {
     id: "london",
     name: "London",
@@ -69,6 +50,33 @@ const LOCATIONS = [
     lat: 51.5072,
     color: COLORS.blue,
     labelY: -12,
+    primary: true,
+  },
+  {
+    id: "singapore",
+    name: "Singapore",
+    lon: 103.8198,
+    lat: 1.3521,
+    color: COLORS.green,
+    labelY: 16,
+    primary: true,
+  },
+  // Network nodes
+  {
+    id: "houston",
+    name: "Houston",
+    lon: -95.3698,
+    lat: 29.7604,
+    color: COLORS.blue,
+    labelY: 20,
+  },
+  {
+    id: "midland",
+    name: "Midland",
+    lon: -102.0779,
+    lat: 31.9973,
+    color: COLORS.green,
+    labelY: -14,
   },
   {
     id: "paris",
@@ -92,14 +100,6 @@ const LOCATIONS = [
     lon: 55.2708,
     lat: 25.2048,
     color: COLORS.blue,
-    labelY: 16,
-  },
-  {
-    id: "singapore",
-    name: "Singapore",
-    lon: 103.8198,
-    lat: 1.3521,
-    color: COLORS.green,
     labelY: 16,
   },
   {
@@ -185,31 +185,31 @@ const LOCATIONS = [
 ];
 
 const LINKS = [
-  // Texas core
-  ["houston", "midland"],
-  ["midland", "dallas"],
-  ["dallas", "houston"],
+  // Primary triangle
+  ["dallas", "london"],
+  ["london", "singapore"],
+  ["singapore", "dallas"],
   // Americas
-  ["houston", "mexicocity"],
-  ["houston", "saopaulo"],
+  ["dallas", "houston"],
+  ["dallas", "midland"],
+  ["dallas", "mexicocity"],
+  ["dallas", "saopaulo"],
   ["dallas", "toronto"],
   ["dallas", "newyork"],
-  ["houston", "sanfrancisco"],
+  ["dallas", "sanfrancisco"],
   // Europe / Middle East / Africa
-  ["houston", "london"],
   ["london", "paris"],
   ["paris", "berlin"],
   ["london", "dubai"],
   ["dubai", "capetown"],
   // Asia-Pacific
-  ["houston", "dubai"],
-  ["dubai", "mumbai"],
-  ["mumbai", "singapore"],
+  ["singapore", "mumbai"],
   ["singapore", "tokyo"],
   ["tokyo", "seoul"],
   ["singapore", "sydney"],
   ["tokyo", "sydney"],
   ["sanfrancisco", "tokyo"],
+  ["dubai", "mumbai"],
 ];
 
 const AMBIENT = [
