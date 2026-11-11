@@ -27,9 +27,9 @@ const canvas = document.getElementById("network-map");
 const ctx = canvas?.getContext("2d");
 
 const COLORS = {
-  blue: "#6eb6ff",
-  green: "#7dffb3",
-  violet: "#c29bff",
+  blue: "#6a9ec4",
+  green: "#5c8f78",
+  violet: "#e07a5f",
 };
 
 const LOCATIONS = [
@@ -223,7 +223,6 @@ const AMBIENT = [
   { lon: -70.6693, lat: -33.4489 },
 ];
 
-let landDots = [];
 let animationId = 0;
 let startTime = 0;
 let viewW = 0;
@@ -260,44 +259,25 @@ function pathRing(offCtx, ring, width, height) {
   offCtx.closePath();
 }
 
-function drawGeometry(offCtx, geometry, width, height) {
-  const { type, coordinates } = geometry;
-  if (type === "Polygon") {
-    offCtx.beginPath();
-    for (const ring of coordinates) pathRing(offCtx, ring, width, height);
-    offCtx.fill("evenodd");
-  } else if (type === "MultiPolygon") {
-    for (const polygon of coordinates) {
-      offCtx.beginPath();
-      for (const ring of polygon) pathRing(offCtx, ring, width, height);
-      offCtx.fill("evenodd");
-    }
-  }
-}
-
-function buildLandDots(geojson, width, height) {
-  const off = document.createElement("canvas");
-  off.width = Math.max(1, Math.floor(width));
-  off.height = Math.max(1, Math.floor(height));
-  const offCtx = off.getContext("2d", { willReadFrequently: true });
-  offCtx.fillStyle = "#fff";
-
+function paintLand(geojson) {
+  if (!geojson || !ctx) return;
   const features = geojson.features || [geojson];
-  for (const feature of features) {
-    if (feature.geometry) drawGeometry(offCtx, feature.geometry, width, height);
-  }
+  ctx.fillStyle = "#e7cbb4";
 
-  const { data } = offCtx.getImageData(0, 0, off.width, off.height);
-  const gap = width < 700 ? 5 : 4;
-  const dots = [];
-  for (let y = 0; y < off.height; y += gap) {
-    for (let x = 0; x < off.width; x += gap) {
-      if (data[(y * off.width + x) * 4 + 3] > 10) {
-        dots.push({ x, y });
-      }
+  for (const feature of features) {
+    const geometry = feature.geometry;
+    if (!geometry) continue;
+    const { type, coordinates } = geometry;
+    const paintPoly = (rings) => {
+      ctx.beginPath();
+      for (const ring of rings) pathRing(ctx, ring, viewW, viewH);
+      ctx.fill("evenodd");
+    };
+    if (type === "Polygon") paintPoly(coordinates);
+    else if (type === "MultiPolygon") {
+      for (const polygon of coordinates) paintPoly(polygon);
     }
   }
-  return dots;
 }
 
 function drawArc(a, b, t) {
@@ -316,8 +296,8 @@ function drawArc(a, b, t) {
   ctx.beginPath();
   ctx.moveTo(p1.x, p1.y);
   ctx.quadraticCurveTo(cx, cy, p2.x, p2.y);
-  ctx.strokeStyle = `rgba(255,255,255,${0.22 + 0.12 * Math.sin(t * 1.3)})`;
-  ctx.lineWidth = dist < 80 ? 1.15 : 0.9;
+  ctx.strokeStyle = `rgba(224, 122, 95, ${0.35 + 0.18 * Math.sin(t * 1.3)})`;
+  ctx.lineWidth = dist < 80 ? 1.35 : 1.05;
   ctx.stroke();
 
   const u = ((t * 0.22 + dist * 0.0008) % 1 + 1) % 1;
@@ -328,8 +308,8 @@ function drawArc(a, b, t) {
 
   const pulseR = dist < 80 ? 7 : 5;
   const glow = ctx.createRadialGradient(px, py, 0, px, py, pulseR);
-  glow.addColorStop(0, "rgba(255,255,255,0.95)");
-  glow.addColorStop(1, "rgba(255,255,255,0)");
+  glow.addColorStop(0, "rgba(224,122,95,0.85)");
+  glow.addColorStop(1, "rgba(224,122,95,0)");
   ctx.fillStyle = glow;
   ctx.beginPath();
   ctx.arc(px, py, pulseR, 0, Math.PI * 2);
@@ -340,22 +320,22 @@ function drawAmbient(node) {
   const { x, y } = project(node.lon, node.lat, viewW, viewH);
   ctx.beginPath();
   ctx.arc(x, y, 1.8, 0, Math.PI * 2);
-  ctx.fillStyle = "rgba(255,255,255,0.2)";
+  ctx.fillStyle = "rgba(92, 143, 120, 0.45)";
   ctx.fill();
 }
 
 function drawHub(loc, t) {
   const { x, y } = project(loc.lon, loc.lat, viewW, viewH);
-  const pulse = 0.7 + 0.3 * Math.sin(t * 2.1 + loc.lon * 0.02);
+  const pulse = 0.85 + 0.15 * Math.sin(t * 2.1 + loc.lon * 0.02);
   const isPrimary = Boolean(loc.primary);
-  const glowR = (isPrimary ? 30 : 18) * pulse;
+  const glowR = (isPrimary ? 22 : 14) * pulse;
   const ringR = isPrimary ? 5.5 : 3.6;
   const coreR = isPrimary ? 2.8 : 2;
 
   const glow = ctx.createRadialGradient(x, y, 0, x, y, glowR);
-  glow.addColorStop(0, "rgba(255,255,255,0.5)");
-  glow.addColorStop(0.3, `${loc.color}66`);
-  glow.addColorStop(1, "rgba(0,0,0,0)");
+  glow.addColorStop(0, "rgba(255,255,255,0.75)");
+  glow.addColorStop(0.35, `${loc.color}55`);
+  glow.addColorStop(1, "rgba(255,248,242,0)");
   ctx.fillStyle = glow;
   ctx.beginPath();
   ctx.arc(x, y, glowR, 0, Math.PI * 2);
@@ -369,19 +349,14 @@ function drawHub(loc, t) {
 
   ctx.beginPath();
   ctx.arc(x, y, coreR, 0, Math.PI * 2);
-  ctx.fillStyle = "#fff";
+  ctx.fillStyle = "#fffdfb";
   ctx.fill();
 
-  // Labels: always for Texas hubs; international only on wider screens
-  if (isPrimary || viewW >= 780) {
-    ctx.font = isPrimary
-      ? '500 10px "IBM Plex Mono", monospace'
-      : '500 8px "IBM Plex Mono", monospace';
-    ctx.fillStyle = isPrimary
-      ? "rgba(242,242,240,0.85)"
-      : "rgba(242,242,240,0.55)";
+  if (isPrimary) {
+    ctx.font = '800 13px "Nunito", sans-serif';
+    ctx.fillStyle = "rgba(58,46,40,0.9)";
     ctx.textAlign = "center";
-    ctx.fillText(loc.name.toUpperCase(), x, y + (loc.labelY || 14));
+    ctx.fillText(loc.name, x, y + (loc.labelY || -14));
   }
 }
 
@@ -390,11 +365,7 @@ function drawFrame(now) {
   const t = (now - startTime) / 1000;
 
   ctx.clearRect(0, 0, viewW, viewH);
-
-  ctx.fillStyle = "rgba(170, 180, 190, 0.32)";
-  for (const d of landDots) {
-    ctx.fillRect(d.x, d.y, 1.2, 1.2);
-  }
+  paintLand(landGeo);
 
   for (const node of AMBIENT) drawAmbient(node);
 
@@ -403,11 +374,6 @@ function drawFrame(now) {
   for (const loc of LOCATIONS) drawHub(loc, t);
 
   animationId = requestAnimationFrame(drawFrame);
-}
-
-function rebuildDots(geojson) {
-  if (!viewW || !viewH) resizeCanvas();
-  landDots = buildLandDots(geojson, viewW, viewH);
 }
 
 let landGeo = null;
@@ -426,10 +392,9 @@ async function initMap() {
       type: "FeatureCollection",
       features: geo.features ? geo.features : [geo],
     };
-    rebuildDots(landGeo);
   } catch (err) {
     console.warn("Could not load world land data.", err);
-    landDots = [];
+    landGeo = null;
   }
 
   startTime = performance.now();
@@ -449,7 +414,6 @@ window.addEventListener("resize", () => {
   clearTimeout(resizeTimer);
   resizeTimer = window.setTimeout(() => {
     resizeCanvas();
-    if (landGeo) rebuildDots(landGeo);
   }, 140);
 });
 
