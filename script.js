@@ -2,7 +2,7 @@ const year = document.getElementById("year");
 if (year) year.textContent = String(new Date().getFullYear());
 
 const revealEls = document.querySelectorAll(
-  ".mission, .approach-intro, .approach-steps li, .network-intro, .sectors .section-body, .contact"
+  ".mission, .culture .section-body, .approach-intro, .approach-steps li, .network-intro, .sectors .section-body, .contact"
 );
 revealEls.forEach((el) => el.classList.add("reveal"));
 
@@ -33,7 +33,7 @@ const COLORS = {
 };
 
 const LOCATIONS = [
-  // Primary hubs
+  // Home base
   {
     id: "dallas",
     name: "Dallas",
@@ -43,6 +43,7 @@ const LOCATIONS = [
     labelY: -14,
     primary: true,
   },
+  // Partner environments abroad
   {
     id: "london",
     name: "London",
@@ -50,7 +51,6 @@ const LOCATIONS = [
     lat: 51.5072,
     color: COLORS.blue,
     labelY: -12,
-    primary: true,
   },
   {
     id: "singapore",
@@ -59,7 +59,6 @@ const LOCATIONS = [
     lat: 1.3521,
     color: COLORS.green,
     labelY: 16,
-    primary: true,
   },
   // Network nodes
   {
@@ -175,6 +174,30 @@ const LOCATIONS = [
     labelY: -12,
   },
   {
+    id: "chicago",
+    name: "Chicago",
+    lon: -87.6298,
+    lat: 41.8781,
+    color: COLORS.green,
+    labelY: -12,
+  },
+  {
+    id: "atlanta",
+    name: "Atlanta",
+    lon: -84.388,
+    lat: 33.749,
+    color: COLORS.blue,
+    labelY: 16,
+  },
+  {
+    id: "seattle",
+    name: "Seattle",
+    lon: -122.3321,
+    lat: 47.6062,
+    color: COLORS.violet,
+    labelY: -12,
+  },
+  {
     id: "mexicocity",
     name: "Mexico City",
     lon: -99.1332,
@@ -185,7 +208,7 @@ const LOCATIONS = [
 ];
 
 const LINKS = [
-  // Primary triangle
+  // Dallas to environments abroad
   ["dallas", "london"],
   ["london", "singapore"],
   ["singapore", "dallas"],
@@ -197,6 +220,9 @@ const LINKS = [
   ["dallas", "toronto"],
   ["dallas", "newyork"],
   ["dallas", "sanfrancisco"],
+  ["dallas", "chicago"],
+  ["dallas", "atlanta"],
+  ["dallas", "seattle"],
   // Europe / Middle East / Africa
   ["london", "paris"],
   ["paris", "berlin"],
@@ -213,7 +239,6 @@ const LINKS = [
 ];
 
 const AMBIENT = [
-  { lon: -87.6298, lat: 41.8781 },
   { lon: -3.7038, lat: 40.4168 },
   { lon: 12.4964, lat: 41.9028 },
   { lon: 31.2357, lat: 30.0444 },
