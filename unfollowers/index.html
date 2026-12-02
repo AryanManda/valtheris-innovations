@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Unfollow Tracker</title>
+    <meta name="description" content="Type your username and see who unfollowed you, who you've gained, and who doesn't follow you back." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Nunito:wght@400;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <style>
+      :root {
+        --bg: #fbf6f0;
+        --card: #ffffff;
+        --line: rgba(74, 52, 40, 0.12);
+        --text: #3a2e28;
+        --muted: #6f6158;
+        --coral: #e07a5f;
+        --coral-deep: #c45c42;
+        --sage: #5c8f78;
+        --sky: #4f86b0;
+        --gold: #b9853a;
+        --chip: #f6eee6;
+        --shadow: 0 12px 32px rgba(90, 60, 40, 0.07);
+        --font: "Nunito", system-ui, sans-serif;
+        --display: "Fraunces", Georgia, serif;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) {
+          --bg: #1c1714;
+          --card: #262019;
+          --line: rgba(255, 235, 220, 0.12);
+          --text: #f3e9e1;
+          --muted: #bba99c;
+          --coral: #ee8f74;
+          --coral-deep: #ee8f74;
+          --sage: #84b79f;
+          --sky: #8cb8da;
+          --gold: #e0b46d;
+          --chip: #322a23;
+          --shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
+        }
+      }
+      :root[data-theme="dark"] {
+        --bg: #1c1714;
+        --card: #262019;
+        --line: rgba(255, 235, 220, 0.12);
+        --text: #f3e9e1;
+        --muted: #bba99c;
+        --coral: #ee8f74;
+        --coral-deep: #ee8f74;
+        --sage: #84b79f;
+        --sky: #8cb8da;
+        --gold: #e0b46d;
+        --chip: #322a23;
+        --shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
+      }
+
+      *, *::before, *::after { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--font);
+        line-height: 1.6;
+        min-height: 100vh;
+      }
+      .wrap { max-width: 860px; margin: 0 auto; padding: 40px 16px 80px; }
+      header h1 {
+        font-family: var(--display);
+        font-weight: 600;
+        font-size: clamp(2rem, 6vw, 2.8rem);
+        line-height: 1.1;
+        margin: 0 0 8px;
+      }
+      header p { color: var(--muted); margin: 0 0 28px; max-width: 60ch; }
+      a { color: var(--coral-deep); }
+
+      .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+      .tab {
+        font: inherit; font-weight: 800; cursor: pointer;
+        border: 1px solid var(--line); background: var(--card); color: var(--muted);
+        padding: 8px 16px; border-radius: 999px;
+      }
+      .tab[aria-selected="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+
+      .card {
+        background: var(--card); border: 1px solid var(--line); border-radius: 18px;
+        padding: 22px; box-shadow: var(--shadow);
+      }
+      form.row { display: flex; gap: 10px; flex-wrap: wrap; }
+      .field { flex: 1 1 220px; position: relative; }
+      .field span {
+        position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+        color: var(--muted); font-weight: 800; pointer-events: none;
+      }
+      input[type="text"], input[type="password"] {
+        width: 100%; font: inherit; font-size: 1.05rem; color: var(--text);
+        background: var(--bg); border: 1px solid var(--line); border-radius: 12px;
+        padding: 12px 14px 12px 32px;
+      }
+      input:focus-visible, button:focus-visible { outline: 2px solid var(--coral); outline-offset: 2px; }
+      .btn {
+        font: inherit; font-weight: 800; cursor: pointer; border: 0; border-radius: 12px;
+        padding: 12px 22px; background: var(--coral); color: #fff;
+      }
+      .btn:disabled { opacity: 0.6; cursor: progress; }
+      .btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
+      .btn.small { padding: 6px 12px; font-size: 0.9rem; }
+      details { margin-top: 14px; color: var(--muted); font-size: 0.95rem; }
+      details summary { cursor: pointer; font-weight: 700; }
+      details input { padding-left: 14px; margin-top: 8px; font-size: 0.95rem; }
+      .note { color: var(--muted); font-size: 0.95rem; margin: 12px 0 0; }
+
+      .drop {
+        border: 2px dashed var(--line); border-radius: 14px; padding: 26px 16px;
+        text-align: center; cursor: pointer; margin-top: 14px;
+      }
+      .drop.over { border-color: var(--coral); background: var(--chip); }
+      .drop strong { display: block; font-size: 1.05rem; }
+      ol.steps { color: var(--muted); padding-left: 20px; margin: 10px 0 0; font-size: 0.95rem; }
+
+      #status { margin: 18px 0 0; min-height: 1.6em; font-weight: 700; }
+      #status.error { color: var(--coral-deep); }
+
+      .profile { display: flex; align-items: center; gap: 14px; margin: 26px 0 16px; }
+      .profile img { width: 56px; height: 56px; border-radius: 50%; border: 1px solid var(--line); }
+      .profile h2 { font-family: var(--display); font-weight: 600; margin: 0; font-size: 1.5rem; }
+      .profile p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+
+      .banner {
+        border-radius: 14px; padding: 14px 16px; margin-bottom: 16px;
+        background: var(--chip); border: 1px solid var(--line);
+      }
+      .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 18px; }
+      .stat {
+        font: inherit; text-align: left; cursor: pointer; color: var(--text);
+        background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px;
+      }
+      .stat[aria-pressed="true"] { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
+      .stat b { display: block; font-size: 1.7rem; font-family: var(--display); font-weight: 600; line-height: 1.2; }
+      .stat small { color: var(--muted); font-weight: 700; }
+      .stat.unf b { color: var(--coral-deep); }
+      .stat.new b { color: var(--sage); }
+      .stat.nfb b { color: var(--gold); }
+      .stat.fan b { color: var(--sky); }
+
+      .listhead { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+      .listhead h3 { margin: 0; font-size: 1.1rem; }
+      .listhead input { padding-left: 14px; max-width: 220px; font-size: 0.95rem; padding-top: 8px; padding-bottom: 8px; }
+      ul.people { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+      ul.people li {
+        display: flex; align-items: center; gap: 10px; min-width: 0;
+        background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px;
+      }
+      ul.people img { width: 34px; height: 34px; border-radius: 50%; flex: none; background: var(--chip); }
+      .initial {
+        width: 34px; height: 34px; border-radius: 50%; flex: none; display: grid; place-items: center;
+        background: var(--chip); font-weight: 800; color: var(--muted);
+      }
+      ul.people a { font-weight: 700; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      ul.people .when { display: block; color: var(--muted); font-size: 0.8rem; }
+      .empty { color: var(--muted); padding: 18px 0; }
+      .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 22px; }
+      .hidden { display: none !important; }
+      footer { margin-top: 48px; color: var(--muted); font-size: 0.9rem; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <h1>Who unfollowed me?</h1>
+        <p>
+          Enter your username to see who you've lost, who you've gained, and who isn't following you back.
+          Each check saves a snapshot on this device, so the next check shows exactly who left since then.
+        </p>
+      </header>
+
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" id="tab-github" aria-selected="true">GitHub</button>
+        <button class="tab" role="tab" id="tab-instagram" aria-selected="false">Instagram</button>
+      </div>
+
+      <section class="card" id="panel-github">
+        <form class="row" id="gh-form">
+          <label class="field">
+            <span>@</span>
+            <input type="text" id="gh-user" placeholder="your GitHub username" autocomplete="off" autocapitalize="off" spellcheck="false" required />
+          </label>
+          <button class="btn" id="gh-go" type="submit">Check</button>
+        </form>
+        <details>
+          <summary>Big account or hitting rate limits? Add a token (optional)</summary>
+          <p class="note" style="margin-top:6px">
+            GitHub allows 60 lookups an hour without one. A
+            <a href="https://github.com/settings/tokens?type=beta" target="_blank" rel="noopener">fine-grained token</a>
+            with no permissions raises that to 5,000. It stays in this browser and is only sent to api.github.com.
+          </p>
+          <input type="password" id="gh-token" placeholder="github_pat_…" autocomplete="off" />
+        </details>
+      </section>
+
+      <section class="card hidden" id="panel-instagram">
+        <form class="row" id="ig-form">
+          <label class="field">
+            <span>@</span>
+            <input type="text" id="ig-user" placeholder="your Instagram username" autocomplete="off" autocapitalize="off" spellcheck="false" required />
+          </label>
+        </form>
+        <p class="note">
+          Instagram doesn't let any outside app read follower lists from a username alone, so this uses the
+          data download Instagram gives you. It's read right here in your browser and never uploaded.
+        </p>
+        <ol class="steps">
+          <li>Instagram → Settings → <b>Accounts Center</b> → <b>Your information and permissions</b> → <b>Download your information</b>.</li>
+          <li>Pick <b>Followers and following</b> only, format <b>JSON</b>, then download the ZIP when it's ready.</li>
+          <li>Drop the ZIP (or <code>followers_1.json</code> and <code>following.json</code>) below.</li>
+        </ol>
+        <label class="drop" id="ig-drop">
+          <strong>Drop your Instagram ZIP here</strong>
+          <span class="note">or click to choose files</span>
+          <input type="file" id="ig-file" accept=".zip,.json,application/zip,application/json" multiple hidden />
+        </label>
+      </section>
+
+      <p id="status" role="status" aria-live="polite"></p>
+
+      <section id="results" class="hidden">
+        <div class="profile" id="profile"></div>
+        <div class="banner" id="banner"></div>
+        <div class="stats" id="stats"></div>
+        <div class="listhead">
+          <h3 id="list-title"></h3>
+          <input type="text" id="filter" placeholder="Filter names…" aria-label="Filter names" />
+        </div>
+        <ul class="people" id="list"></ul>
+        <div class="actions">
+          <button class="btn ghost small" id="export">Back up history</button>
+          <label class="btn ghost small">Restore backup<input type="file" id="import" accept=".json" hidden /></label>
+          <button class="btn ghost small" id="reset">Forget this account</button>
+        </div>
+      </section>
+
+      <footer>
+        Snapshots live only in this browser. Back up your history if you switch devices or clear site data.
+      </footer>
+    </div>
+
+    <script>
+      (() => {
+        const $ = (id) => document.getElementById(id);
+        const store = {
+          get(k) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch { return null; } },
+          set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } },
+          del(k) { try { localStorage.removeItem(k); } catch {} },
+        };
+        const KEY = (platform, user) => `unf:${platform}:${user.toLowerCase()}`;
+        const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+        const fmtDate = (t) => new Date(t).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+
+        function setStatus(msg, isError = false) {
+          $("status").textContent = msg;
+          $("status").className = isError ? "error" : "";
+        }
+
+        // ---------- Tabs ----------
+        let platform = "github";
+        function selectTab(p) {
+          platform = p;
+          for (const name of ["github", "instagram"]) {
+            $("tab-" + name).setAttribute("aria-selected", String(name === p));
+            $("panel-" + name).classList.toggle("hidden", name !== p);
+          }
+          $("results").classList.add("hidden");
+          setStatus("");
+          try { localStorage.setItem("unf:tab", p); } catch {}
+        }
+        $("tab-github").onclick = () => selectTab("github");
+        $("tab-instagram").onclick = () => selectTab("instagram");
+        try { if (localStorage.getItem("unf:tab") === "instagram") selectTab("instagram"); } catch {}
+        try { $("gh-token").value = localStorage.getItem("unf:ghtoken") || ""; } catch {}
+        try { $("gh-user").value = localStorage.getItem("unf:lastgh") || ""; $("ig-user").value = localStorage.getItem("unf:lastig") || ""; } catch {}
+
+        // ---------- Core comparison ----------
+        // people: { followers: {login: meta}, following: {login: meta} }
+        function compare(plat, user, people, profile) {
+          const key = KEY(plat, user);
+          const record = store.get(key) || { snapshots: [], unfollows: [], gains: [] };
+          const prev = record.snapshots[record.snapshots.length - 1];
+          const now = Date.now();
+          const followers = people.followers;
+          const following = people.following;
+
+          let lost = [], gained = [];
+          if (prev) {
+            const prevSet = new Set(prev.followers);
+            const nowSet = new Set(Object.keys(followers));
+            lost = prev.followers.filter((u) => !nowSet.has(u));
+            gained = [...nowSet].filter((u) => !prevSet.has(u));
+            record.unfollows.push(...lost.map((u) => ({ u, t: now, since: prev.t })));
+            record.gains.push(...gained.map((u) => ({ u, t: now })));
+          }
+          record.snapshots.push({ t: now, followers: Object.keys(followers), following: Object.keys(following) });
+          record.snapshots = record.snapshots.slice(-20);
+          record.unfollows = record.unfollows.slice(-1000);
+          record.gains = record.gains.slice(-1000);
+          record.meta = { ...(record.meta || {}), ...Object.fromEntries(Object.entries({ ...following, ...followers }).map(([k, v]) => [k, v])) };
+          // keep meta for people who unfollowed so we can still show avatars
+          const keep = new Set([...Object.keys(followers), ...Object.keys(following), ...record.unfollows.map((x) => x.u)]);
+          for (const k of Object.keys(record.meta)) if (!keep.has(k)) delete record.meta[k];
+          const saved = store.set(key, record);
+
+          const notBack = Object.keys(following).filter((u) => !followers[u]);
+          const fans = Object.keys(followers).filter((u) => !following[u]);
+
+          view = record.unfollows.length ? "unf" : "nfb";
+          render({ plat, user, profile, record, prev, lost, gained, notBack, fans, followers, following, saved });
+        }
+
+        let current = null;
+        let view = "unf";
+        function render(r) {
+          current = r;
+          $("results").classList.remove("hidden");
+          const p = r.profile;
+          $("profile").innerHTML =
+            (p.avatar ? `<img src="${esc(p.avatar)}" alt="" />` : `<div class="initial" style="width:56px;height:56px;font-size:1.4rem">${esc(r.user[0].toUpperCase())}</div>`) +
+            `<div><h2>${esc(p.name || r.user)}</h2><p>@${esc(r.user)} · ${Object.keys(r.followers).length} followers · ${Object.keys(r.following).length} following</p></div>`;
+
+          let banner;
+          if (!r.prev) {
+            banner = `<b>First check saved.</b> This is your starting point. Check again later (tomorrow, next week) and anyone who unfollows you in between will show up here. Meanwhile, here's who isn't following you back.`;
+          } else if (r.lost.length) {
+            banner = `<b>${r.lost.length} ${r.lost.length === 1 ? "person" : "people"} unfollowed you</b> since your last check on ${fmtDate(r.prev.t)}.`;
+          } else {
+            banner = `<b>Nobody unfollowed you</b> since your last check on ${fmtDate(r.prev.t)}.` + (r.gained.length ? ` You gained ${r.gained.length} new follower${r.gained.length === 1 ? "" : "s"}.` : "");
+          }
+          if (!r.saved) banner += ` <br/><small>Heads up: this browser isn't letting the page save, so the snapshot won't be remembered.</small>`;
+          $("banner").innerHTML = banner;
+
+          const tiles = [
+            ["unf", "unf", r.record.unfollows.length, "Unfollowed you (all time)"],
+            ["new", "new", r.gained.length, "New since last check"],
+            ["nfb", "nfb", r.notBack.length, "Don't follow you back"],
+            ["fan", "fan", r.fans.length, "You don't follow back"],
+          ];
+          $("stats").innerHTML = tiles
+            .map(([id, cls, n, label]) => `<button class="stat ${cls}" data-view="${id}" aria-pressed="${view === id}"><b>${n}</b><small>${label}</small></button>`)
+            .join("");
+          $("stats").querySelectorAll(".stat").forEach((b) => (b.onclick = () => { view = b.dataset.view; render(current); }));
+          renderList();
+        }
+
+        function profileUrl(plat, u) {
+          return plat === "github" ? `https://github.com/${encodeURIComponent(u)}` : `https://www.instagram.com/${encodeURIComponent(u)}/`;
+        }
+
+        function renderList() {
+          const r = current;
+          if (!r) return;
+          const q = $("filter").value.trim().toLowerCase();
+          let items, title, emptyMsg;
+          if (view === "unf") {
+            items = [...r.record.unfollows].reverse().map((x) => ({ u: x.u, sub: `left between ${fmtDate(x.since).split(",")[0]} and ${fmtDate(x.t).split(",")[0]}` }));
+            title = "People who unfollowed you";
+            emptyMsg = r.prev ? "No unfollowers yet. 🎉" : "Nothing to compare yet. Check again later to catch unfollowers.";
+          } else if (view === "new") {
+            items = r.gained.map((u) => ({ u }));
+            title = "New followers since last check";
+            emptyMsg = r.prev ? "No new followers since last check." : "Nothing to compare yet.";
+          } else if (view === "nfb") {
+            items = r.notBack.map((u) => ({ u }));
+            title = "You follow them, they don't follow you";
+            emptyMsg = "Everyone you follow follows you back.";
+          } else {
+            items = r.fans.map((u) => ({ u }));
+            title = "They follow you, you don't follow them";
+            emptyMsg = "You follow everyone who follows you.";
+          }
+          $("list-title").textContent = `${title} (${items.length})`;
+          if (q) items = items.filter((x) => x.u.toLowerCase().includes(q));
+          if (!items.length) {
+            $("list").innerHTML = `<li class="empty" style="border:0;background:none">${q ? "No matches." : emptyMsg}</li>`;
+            return;
+          }
+          const meta = r.record.meta || {};
+          $("list").innerHTML = items
+            .slice(0, 2000)
+            .map(({ u, sub }) => {
+              const m = meta[u] || {};
+              const av = m.avatar ? `<img src="${esc(m.avatar)}" alt="" loading="lazy" />` : `<div class="initial">${esc((u[0] || "?").toUpperCase())}</div>`;
+              return `<li>${av}<div style="min-width:0"><a href="${profileUrl(r.plat, u)}" target="_blank" rel="noopener">@${esc(u)}</a>${sub ? `<span class="when">${esc(sub)}</span>` : ""}</div></li>`;
+            })
+            .join("");
+        }
+        $("filter").oninput = renderList;
+
+        // ---------- GitHub ----------
+        async function ghFetch(url, token) {
+          const res = await fetch(url, { headers: { Accept: "application/vnd.github+json", ...(token ? { Authorization: `Bearer ${token}` } : {}) } });
+          if (res.status === 404) throw new Error("That GitHub user doesn't exist.");
+          if (res.status === 401) throw new Error("GitHub rejected the token. Check it or remove it.");
+          if (res.status === 403 || res.status === 429) {
+            const reset = res.headers.get("x-ratelimit-reset");
+            const when = reset ? ` Try again after ${new Date(reset * 1000).toLocaleTimeString()}.` : "";
+            throw new Error("GitHub's hourly limit was reached." + when + " Adding a token removes this limit.");
+          }
+          if (!res.ok) throw new Error(`GitHub returned an error (${res.status}).`);
+          return res.json();
+        }
+
+        async function ghAll(user, kind, total, token) {
+          const out = {};
+          const pages = Math.ceil(total / 100);
+          for (let page = 1; page <= Math.max(pages, 1); page++) {
+            setStatus(`Loading ${kind}… ${Math.min(page * 100, total)} / ${total}`);
+            const batch = await ghFetch(`https://api.github.com/users/${encodeURIComponent(user)}/${kind}?per_page=100&page=${page}`, token);
+            for (const p of batch) out[p.login] = { avatar: p.avatar_url + "&s=68" };
+            if (batch.length < 100) break;
+          }
+          return out;
+        }
+
+        $("gh-form").onsubmit = async (e) => {
+          e.preventDefault();
+          const user = $("gh-user").value.trim().replace(/^@/, "");
+          const token = $("gh-token").value.trim();
+          if (!/^[a-z\d](?:[a-z\d-]{0,38})$/i.test(user)) return setStatus("That doesn't look like a GitHub username.", true);
+          try { localStorage.setItem("unf:lastgh", user); token ? localStorage.setItem("unf:ghtoken", token) : localStorage.removeItem("unf:ghtoken"); } catch {}
+          $("gh-go").disabled = true;
+          $("results").classList.add("hidden");
+          try {
+            setStatus("Looking up profile…");
+            const info = await ghFetch(`https://api.github.com/users/${encodeURIComponent(user)}`, token);
+            const needed = Math.ceil(info.followers / 100) + Math.ceil(info.following / 100);
+            if (!token && needed > 55) throw new Error(`This account needs about ${needed} requests, more than GitHub's 60/hour limit without a token. Add a token below.`);
+            const followers = await ghAll(info.login, "followers", info.followers, token);
+            const following = await ghAll(info.login, "following", info.following, token);
+            setStatus("");
+            compare("github", info.login, { followers, following }, { name: info.name || info.login, avatar: info.avatar_url + "&s=112" });
+          } catch (err) {
+            setStatus(err.message || "Something went wrong.", true);
+          } finally {
+            $("gh-go").disabled = false;
+          }
+        };
+
+        // ---------- Instagram ----------
+        function igEntries(json) {
+          // followers_1.json: [ {string_list_data:[{value, href, timestamp}]} ]
+          // following.json: { relationships_following: [ {title?, string_list_data:[{value?, href, timestamp}]} ] }
+          let arr = Array.isArray(json) ? json : null;
+          if (!arr && json && typeof json === "object") {
+            const k = Object.keys(json).find((k) => Array.isArray(json[k]));
+            arr = k ? json[k] : [];
+          }
+          const names = [];
+          for (const item of arr || []) {
+            const s = (item.string_list_data && item.string_list_data[0]) || {};
+            let name = s.value || item.title || "";
+            if (!name && s.href) name = s.href.replace(/\/+$/, "").split("/").pop();
+            if (name) names.push(name.replace(/^_u\//, ""));
+          }
+          return names;
+        }
+
+        async function readInstagram(files) {
+          const user = $("ig-user").value.trim().replace(/^@/, "");
+          if (!user) { $("ig-user").focus(); return setStatus("Type your Instagram username first.", true); }
+          try { localStorage.setItem("unf:lastig", user); } catch {}
+          setStatus("Reading your Instagram data…");
+          const texts = []; // [name, text]
+          try {
+            for (const f of files) {
+              if (/\.zip$/i.test(f.name) || f.type.includes("zip")) {
+                if (!window.JSZip) throw new Error("ZIP support didn't load. Unzip it and drop the two JSON files instead.");
+                const zip = await JSZip.loadAsync(f);
+                const targets = Object.values(zip.files).filter((z) => !z.dir && /(followers_\d+|following)\.json$/i.test(z.name));
+                for (const z of targets) texts.push([z.name, await z.async("string")]);
+              } else {
+                texts.push([f.name, await f.text()]);
+              }
+            }
+            const followers = {}, following = {};
+            for (const [name, text] of texts) {
+              const base = name.split("/").pop().toLowerCase();
+              const list = igEntries(JSON.parse(text));
+              if (/^followers_\d+\.json$/.test(base)) list.forEach((u) => (followers[u] = {}));
+              else if (base === "following.json") list.forEach((u) => (following[u] = {}));
+            }
+            if (!Object.keys(followers).length && !Object.keys(following).length)
+              throw new Error("Couldn't find followers_1.json or following.json. Make sure you chose JSON format when downloading.");
+            if (!Object.keys(followers).length) throw new Error("Found following.json but no followers file. Add followers_1.json too.");
+            setStatus("");
+            compare("instagram", user, { followers, following }, { name: user });
+          } catch (err) {
+            setStatus(err instanceof SyntaxError ? "One of those files isn't valid JSON. Choose JSON (not HTML) when downloading." : err.message, true);
+          }
+        }
+
+        const drop = $("ig-drop");
+        $("ig-file").onchange = (e) => { if (e.target.files.length) readInstagram([...e.target.files]); e.target.value = ""; };
+        ["dragenter", "dragover"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+        ["dragleave", "drop"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
+        drop.addEventListener("drop", (e) => { if (e.dataTransfer.files.length) readInstagram([...e.dataTransfer.files]); });
+        $("ig-form").onsubmit = (e) => e.preventDefault();
+
+        // ---------- Backup / reset ----------
+        $("export").onclick = () => {
+          if (!current) return;
+          const data = { app: "unfollow-tracker", platform: current.plat, user: current.user, record: store.get(KEY(current.plat, current.user)) };
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: "application/json" }));
+          a.download = `unfollow-history-${current.plat}-${current.user}.json`;
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        };
+        $("import").onchange = async (e) => {
+          const f = e.target.files[0];
+          e.target.value = "";
+          if (!f) return;
+          try {
+            const data = JSON.parse(await f.text());
+            if (data.app !== "unfollow-tracker" || !data.record) throw new Error();
+            store.set(KEY(data.platform, data.user), data.record);
+            setStatus(`Restored history for @${data.user}. Run a check to compare against it.`);
+          } catch {
+            setStatus("That isn't a backup from this app.", true);
+          }
+        };
+        $("reset").onclick = () => {
+          if (!current || !confirm(`Forget all saved snapshots for @${current.user}?`)) return;
+          store.del(KEY(current.plat, current.user));
+          $("results").classList.add("hidden");
+          current = null;
+          setStatus("History cleared. Your next check starts fresh.");
+        };
+      })();
+    </script>
+  </body>
+</html>
